@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Kalkulator</title>
+
+  // ===== css dari kakulator =====
+  <style>
+    :root{
+      --bg:#0f172a;
+      --panel:#111827;
+      --accent:#22d3ee;
+      --accent-2:#a78bfa;
+      --text:#e5e7eb;
+      --muted:#94a3b8;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; font-family:system-ui, sans-serif;
+      background: radial-gradient(80vw 80vh at 50% -20%, #1e293b 0%, var(--bg) 60%);
+      color:var(--text);
+      display:grid; place-items:center; height:100vh;
+    }
+
+    .app{
+      width:min(92vw, 420px);
+      display:grid; gap:14px; padding:18px;
+      background:rgba(255,255,255,0.04);
+      border:1px solid rgba(255,255,255,0.08);
+      border-radius:18px;
+      box-shadow:0 20px 60px rgba(0,0,0,.45);
+    }
+
+    .display{ background:var(--panel); border-radius:14px; padding:16px; min-height:84px; display:grid; align-content:center; justify-items:end; }
+    .expr{font-size:1rem; color:var(--muted)}
+    .result{font-size:2rem; font-weight:700}
+
+    .keys{ display:grid; grid-template-columns: repeat(4, 1fr); gap:10px; }
+    button.key{ padding:16px 12px; border-radius:14px; font-size:1rem; cursor:pointer; border:0; background:#0b1220; color:var(--text); }
+    .op{ background:#101a2e; }
+    .accent{ background: linear-gradient(135deg, var(--accent), var(--accent-2)); color:#0b1220; }
+
+    .span-2{ grid-column: span 2; }
+
+    /* Overlay */
+    .overlay{
+      position:fixed; inset:0; display:grid; place-items:center;
+      background:rgba(8,11,22,.92);
+      opacity:0; pointer-events:none; transition: opacity .4s ease;
+    }
+    .overlay.show{ opacity:1; pointer-events:auto }
+    .overlay .card{
+      max-width:min(92vw,720px);
+      background:#0b1220; border-radius:20px; padding:18px;
+      transform: scale(.85); opacity:0;
+      transition: transform .5s ease, opacity .5s ease;
+    }
+    .overlay.show .card{ transform: scale(1); opacity:1; }
+    .overlay img{ width:100%; border-radius:14px; display:block; opacity:0; transform:translateY(20px); transition: opacity .8s ease, transform .8s ease; }
+    .overlay.show img{ opacity:1; transform:translateY(0); }
+  </style>
+</head>
+
+// ===== html unutk Kalkulator =====
+<body>
+  <main class="app">
+    <section class="display">
+      <div id="expr" class="expr"></div>
+      <div id="result" class="result">0</div>
+    </section>
+    <section class="keys">
+      <button class="key" data-action="clear-all">AC</button>
+      <button class="key" data-action="backspace">⌫</button>
+      <button class="key op" data-value="%">%</button>
+      <button class="key op" data-value="/">÷</button>
+      <button class="key" data-value="7">7</button>
+      <button class="key" data-value="8">8</button>
+      <button class="key" data-value="9">9</button>
+      <button class="key op" data-value="*">×</button>
+      <button class="key" data-value="4">4</button>
+      <button class="key" data-value="5">5</button>
+      <button class="key" data-value="6">6</button>
+      <button class="key op" data-value="-">−</button>
+      <button class="key" data-value="1">1</button>
+      <button class="key" data-value="2">2</button>
+      <button class="key" data-value="3">3</button>
+      <button class="key op" data-value="+">+</button>
+      <button class="key span-2" data-value="0">0</button>
+      <button class="key" data-value=".">.</button>
+      <button class="key accent" data-action="equals">=</button>
+    </section>
+  </main>
+
+  // ===== menambahkan gambar dan audio =====
+  <!-- Overlay -->   
+  <div id="overlay" class="overlay">
+    <div class="card">
+      <img id="celebrationImage" src="image.jpg" alt="Gambar perayaan">
+      <audio id="celebrationAudio" src="sound.mp3" preload="auto"></audio>
+    </div>
+  </div>
+
+  // ===== coding js unutk kakulator seperti delete, clear, hasil =====
+  <script>
+    const exprEl=document.getElementById('expr');
+    const resultEl=document.getElementById('result');
+    const keys=document.querySelector('.keys');
+
+    let expr='';
+    function updateDisplay(){ exprEl.textContent=expr; try{ resultEl.textContent=eval(expr)||0; }catch{ resultEl.textContent='0'; }}
+
+    function appendValue(v){ expr+=v; updateDisplay(); }
+    function backspace(){ expr=expr.slice(0,-1); updateDisplay(); }
+    function clearAll(){ expr=''; updateDisplay(); }
+    function equals(){ try{ expr=String(eval(expr)); updateDisplay(); }catch{ resultEl.textContent='Err'; } triggerCelebration(); }
+
+    keys.addEventListener('click',(e)=>{ const b=e.target.closest('button'); if(!b)return; if(b.dataset.value) appendValue(b.dataset.value); if(b.dataset.action==='backspace') backspace(); if(b.dataset.action==='clear-all') clearAll(); if(b.dataset.action==='equals') equals(); });
+    document.addEventListener('keydown',(e)=>{ if(/^[0-9+\-*/%.]$/.test(e.key)) appendValue(e.key); if(e.key==='Backspace') backspace(); if(e.key==='Enter'){ e.preventDefault(); equals(); }});
+
+    // ===== memperlihatkan hasil dari audio dan gambar  =====
+    const overlay=document.getElementById('overlay');
+    const audioEl=document.getElementById('celebrationAudio');
+    function triggerCelebration(){
+      overlay.classList.add('show');
+      audioEl.currentTime=0;
+      audioEl.volume=0;
+      audioEl.play().catch(()=>{});
+      let vol=0;
+      const fade=setInterval(()=>{ if(vol<1){ vol+=0.05; audioEl.volume=vol; } else clearInterval(fade); },100);
+    }
+    overlay.addEventListener('click',()=>{ overlay.classList.remove('show'); audioEl.pause(); });
+  </script>
+</body>
+</html>
